@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>麻雀ソリティア</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;background:linear-gradient(135deg,#0c4a3e,#1a3a2a);min-height:100vh;display:flex;flex-direction:column;align-items:center;color:#e2e8f0;padding:16px}
+.header{display:flex;gap:24px;align-items:center;margin-bottom:16px;flex-wrap:wrap;justify-content:center}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 20px;text-align:center}
+.stat .label{font-size:11px;color:#94a3b8;letter-spacing:1px}
+.stat .val{font-size:22px;font-weight:800}
+.btn{padding:10px 20px;background:#059669;border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s}
+.btn:hover{background:#047857}
+.board{display:grid;gap:6px;justify-content:center;padding:10px}
+.tile{width:52px;height:68px;background:linear-gradient(180deg,#fffef5,#f5f0dc);border:2px solid #d4c9a8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:all .15s;box-shadow:0 3px 8px rgba(0,0,0,.2);user-select:none}
+.tile:hover{transform:translateY(-3px);box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.tile.selected{border-color:#fbbf24;box-shadow:0 0 16px rgba(251,191,36,.5);transform:translateY(-3px)}
+.tile.matched{animation:vanish .4s forwards}
+.tile.empty{visibility:hidden;pointer-events:none}
+@keyframes vanish{to{opacity:0;transform:scale(.5)}}
+.msg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);color:#fff;padding:32px 48px;border-radius:16px;font-size:24px;font-weight:700;text-align:center;z-index:10;display:none}
+.msg p{font-size:14px;color:#94a3b8;margin-top:8px}
+@media(max-width:500px){.tile{width:40px;height:52px;font-size:20px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="stat"><div class="label">残り</div><div class="val" id="remaining">0</div></div>
+  <div class="stat"><div class="label">タイム</div><div class="val" id="timer">0:00</div></div>
+  <div class="stat"><div class="label">スコア</div><div class="val" id="score">0</div></div>
+  <button class="btn" onclick="newGame()">新しいゲーム</button>
+</div>
+<div class="board" id="board"></div>
+<div class="msg" id="msg"><span id="msgText"></span><p>クリックで新しいゲーム</p></div>
+<script>
+const EMOJIS=['🀇','🀈','🀉','🀊','🀋','🀌','🀍','🀎','🀏','🀙','🀚','🀛','🀜','🀝','🀞','🀟','🀠','🀡','🀀','🀁','🀂','🀃','🀄','🀅','🀆'];
+const GRID_COLS=8,GRID_ROWS=6;
+let tiles,selected,score,timerVal,timerRef,remaining;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function newGame(){
+  clearInterval(timerRef);
+  document.getElementById('msg').style.display='none';
+  const total=GRID_COLS*GRID_ROWS;
+  const pairCount=total/2;
+  const symbols=[];
+  for(let i=0;i<pairCount;i++)symbols.push(EMOJIS[i%EMOJIS.length],EMOJIS[i%EMOJIS.length]);
+  shuffle(symbols);
+  tiles=symbols.map((s,i)=>({id:i,symbol:s,matched:false}));
+  selected=null;score=0;timerVal=0;remaining=total;
+  render();updateUI();
+  timerRef=setInterval(()=>{timerVal++;document.getElementById('timer').textContent=formatTime(timerVal);},1000);
+}
+
+function formatTime(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+
+function render(){
+  const board=document.getElementById('board');
+  board.style.gridTemplateColumns=`repeat(${GRID_COLS},auto)`;
+  board.innerHTML='';
+  tiles.forEach((t,i)=>{
+    const el=document.createElement('div');
+    el.className='tile'+(t.matched?' empty':'')+(selected===i?' selected':'');
+    el.textContent=t.matched?'':t.symbol;
+    el.onclick=()=>selectTile(i);
+    board.appendChild(el);
+  });
+}
+
+function selectTile(i){
+  if(tiles[i].matched)return;
+  if(selected===null){selected=i;render();return;}
+  if(selected===i){selected=null;render();return;}
+  if(tiles[selected].symbol===tiles[i].symbol){
+    tiles[selected].matched=true;tiles[i].matched=true;
+    remaining-=2;score+=100+Math.max(0,50-timerVal);
+    selected=null;render();updateUI();
+    if(remaining===0){clearInterval(timerRef);
+      const m=document.getElementById('msg');m.style.display='block';
+      document.getElementById('msgText').textContent=`クリア! スコア: ${score}`;
+      m.onclick=newGame;
+    }
+  } else {
+    const prev=selected;selected=i;render();
+    setTimeout(()=>{selected=null;render();},600);
+  }
+}
+
+function updateUI(){
+  document.getElementById('remaining').textContent=remaining;
+  document.getElementById('score').textContent=score;
+}
+
+newGame();
+</script>
+</body>
+</html>
